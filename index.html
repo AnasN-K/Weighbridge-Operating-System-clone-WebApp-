@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weighbridge System - Authentication</title>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f4c75, #3282b8);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .auth-header {
+            background: linear-gradient(to right, #002147, #003366);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 5px solid #FF0000;
+        }
+
+        .auth-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .auth-header p {
+            color: #bbe1fa;
+            font-size: 14px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            background: #1b262c;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            color: #bbe1fa;
+            background: none;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .auth-tab:hover {
+            background: #0f4c75;
+        }
+
+        .auth-tab.active {
+            background: #3282b8;
+            color: white;
+        }
+
+        .auth-form {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3282b8;
+            box-shadow: 0 0 0 3px rgba(50, 130, 184, 0.2);
+        }
+
+        .password-container {
+            position: relative;
+        }
+
+        .password-container input {
+            padding-right: 45px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .btn-auth {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(to right, #3282b8, #0f4c75);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-auth:hover {
+            background: linear-gradient(to right, #2a6fa5, #0d3d5e);
+            transform: translateY(-2px);
+        }
+
+        .btn-auth:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .auth-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .message-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .auth-footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 13px;
+            border-top: 1px solid #eee;
+        }
+
+        .firebase-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .auth-container {
+                max-width: 100%;
+            }
+
+            .auth-form {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-container">
+        <!-- Header -->
+        <div class="auth-header">
+            <h1>WEIGHBRIDGE SYSTEM</h1>
+            <p>Authentication Portal</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="showLogin()">LOGIN</button>
+            <button class="auth-tab" onclick="showSignup()">SIGN UP</button>
+        </div>
+
+        <!-- Firebase Status -->
+        <div class="firebase-info" id="firebaseStatus">
+            Initializing Firebase...
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm" class="auth-form">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="loginEmail" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-container">
+                    <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    <button type="button" class="toggle-password" onclick="togglePassword('loginPassword')">👁️</button>
+                </div>
+            </div>
+
+            <button class="btn-auth" onclick="login()" id="loginBtn">
+                Login to Account
+            </button>
+
+            <div class="auth-message" id="loginMessage"></div>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="signupForm" class="auth-form" style="display: none;">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="signupUsername" placeholder="Choose a username" required>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="signupEmail" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-container">
+                    <input type="password" id="signupPassword" placeholder="Minimum 6 characters" required>
+                    <button type="button" class="toggle-password"
+                        onclick="togglePassword('signupPassword')">👁️</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <div class="password-container">
+                    <input type="password" id="signupConfirmPassword" placeholder="Re-enter password" required>
+                    <button type="button" class="toggle-password"
+                        onclick="togglePassword('signupConfirmPassword')">👁️</button>
+                </div>
+            </div>
+
+            <button class="btn-auth" onclick="signup()" id="signupBtn">
+                Create Account
+            </button>
+
+            <div class="auth-message" id="signupMessage"></div>
+        </div>
+
+        <!-- Footer -->
+        <div class="auth-footer">
+            <p>Secure authentication powered by Firebase</p>
+            <p id="userCount">Loading user count...</p>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // FIREBASE CONFIGURATION
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyD65GZ3XTfFGt9WoUxENgfCbDOh8viSL2k",
+            authDomain: "weighbridge-system-webapp.firebaseapp.com",
+            projectId: "weighbridge-system-webapp",
+            storageBucket: "weighbridge-system-webapp.firebasestorage.app",
+            messagingSenderId: "408386577222",
+            appId: "1:408386577222:web:985274ea34177b71b33b47"
+        };
+
+        // Firebase variables - make them globally accessible
+        window.auth = null;
+        window.db = null;
+        window.firebaseInitialized = false;
+
+        // =============================================
+        // INITIALIZATION - FIXED VERSION
+        // =============================================
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log("DOM loaded, initializing Firebase...");
+            initializeFirebase();
+        });
+
+        function initializeFirebase() {
+            console.log("Starting Firebase initialization...");
+
+            try {
+                // Check if Firebase SDK is loaded
+                if (typeof firebase === 'undefined') {
+                    throw new Error("Firebase SDK not loaded. Check your internet connection.");
+                }
+
+                // Check if Firebase is already initialized
+                if (firebase.apps.length === 0) {
+                    console.log("Initializing Firebase app...");
+                    firebase.initializeApp(firebaseConfig);
+                    console.log("✅ Firebase app initialized");
+                } else {
+                    console.log("⚠️ Firebase app already initialized, using existing instance");
+                }
+
+                // Get auth and firestore instances
+                window.auth = firebase.auth();
+                window.db = firebase.firestore();
+                window.firebaseInitialized = true;
+
+                // Update status
+                document.getElementById('firebaseStatus').innerHTML =
+                    '✅ Firebase connected successfully';
+                document.getElementById('firebaseStatus').style.color = "#28a745";
+
+                console.log("✅ Firebase Auth and Firestore initialized");
+
+                // Check if user is already logged in
+                window.auth.onAuthStateChanged((user) => {
+                    console.log("Auth state changed:", user ? user.email : "No user");
+
+                    if (user) {
+                        // User is signed in
+                        showMessage('loginMessage', `Welcome back, ${user.email}!`, 'success');
+
+                        // Store in localStorage
+                        localStorage.setItem('isAuthenticated', 'true');
+                        localStorage.setItem('userEmail', user.email);
+                        localStorage.setItem('userId', user.uid);
+
+                        setTimeout(() => {
+                            // Redirect to main app
+                            window.location.href = "../weighbridge-system/index.html";
+                        }, 1500);
+                    } else {
+                        // User is signed out
+                        updateUserCount();
+                    }
+                });
+
+            } catch (error) {
+                console.error("❌ Firebase init error:", error);
+                console.error("Error code:", error.code);
+                console.error("Error message:", error.message);
+
+                document.getElementById('firebaseStatus').innerHTML =
+                    `❌ Firebase error: ${error.message}`;
+                document.getElementById('firebaseStatus').style.color = "#dc3545";
+
+                // Show more details for debugging
+                if (error.code === 'app/duplicate-app') {
+                    console.log("Firebase app already initialized, getting existing instances");
+                    window.auth = firebase.auth();
+                    window.db = firebase.firestore();
+                    window.firebaseInitialized = true;
+                }
+            }
+        }
+
+        // =============================================
+        // FORM SWITCHING FUNCTIONS
+        // =============================================
+        function showLogin() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('signupForm').style.display = 'none';
+
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.auth-tab')[0].classList.add('active');
+
+            clearMessages();
+        }
+
+        function showSignup() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'block';
+
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.auth-tab')[1].classList.add('active');
+
+            clearMessages();
+        }
+
+        function clearMessages() {
+            document.getElementById('loginMessage').style.display = 'none';
+            document.getElementById('signupMessage').style.display = 'none';
+        }
+
+        // =============================================
+        // PASSWORD TOGGLE
+        // =============================================
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            const type = field.type === 'password' ? 'text' : 'password';
+            field.type = type;
+        }
+
+        // =============================================
+        // LOGIN FUNCTION - FIXED VERSION
+        // =============================================
+        async function login() {
+            console.log("Login function called");
+
+            // Check if Firebase is initialized
+            if (!window.auth || !window.firebaseInitialized) {
+                console.error("Firebase not initialized when login called");
+                showMessage('loginMessage', 'Firebase not initialized. Please refresh the page and wait for "✅ Firebase connected successfully" message.', 'error');
+                return;
+            }
+
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            // Validation
+            if (!email || !password) {
+                showMessage('loginMessage', 'Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showMessage('loginMessage', 'Please enter a valid email address', 'error');
+                return;
+            }
+
+            try {
+                // Show loading
+                loginBtn.innerHTML = '<span class="loading"></span> Logging in...';
+                loginBtn.disabled = true;
+
+                console.log("Attempting Firebase login...");
+
+                // Firebase login
+                const userCredential = await window.auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                console.log("✅ Login successful:", user.email);
+
+                // Update user last login in Firestore if available
+                if (window.db && user.uid) {
+                    try {
+                        await window.db.collection('users').doc(user.uid).update({
+                            lastLogin: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    } catch (firestoreError) {
+                        console.warn("Could not update Firestore:", firestoreError);
+                    }
+                }
+
+                // Store in localStorage
+                localStorage.setItem('isAuthenticated', 'true');
+                localStorage.setItem('userEmail', user.email);
+                localStorage.setItem('userId', user.uid);
+
+                // Success message
+                showMessage('loginMessage', `✅ Login successful! Welcome ${user.email}`, 'success');
+
+                // Redirect after delay
+                setTimeout(() => {
+                    window.location.href = "../weighbridge-system/index.html";
+                }, 1500);
+
+            } catch (error) {
+                console.error("Login error:", error);
+
+                // User-friendly error messages
+                let errorMessage = "Login failed. ";
+                switch (error.code) {
+                    case 'auth/invalid-email':
+                        errorMessage += "Invalid email format.";
+                        break;
+                    case 'auth/user-disabled':
+                        errorMessage += "This account has been disabled.";
+                        break;
+                    case 'auth/user-not-found':
+                        errorMessage += "No account found with this email.";
+                        break;
+                    case 'auth/wrong-password':
+                        errorMessage += "Incorrect password.";
+                        break;
+                    case 'auth/too-many-requests':
+                        errorMessage += "Too many failed attempts. Try again later.";
+                        break;
+                    case 'auth/network-request-failed':
+                        errorMessage += "Network error. Check your internet connection.";
+                        break;
+                    default:
+                        errorMessage += error.message;
+                }
+
+                showMessage('loginMessage', errorMessage, 'error');
+
+                // Reset button
+                loginBtn.innerHTML = 'Login to Account';
+                loginBtn.disabled = false;
+            }
+        }
+
+        // =============================================
+        // SIGNUP FUNCTION - COMPLETELY FIXED VERSION
+        // =============================================
+        async function signup() {
+            console.log("Signup function called");
+            console.log("Firebase initialized:", window.firebaseInitialized);
+            console.log("Auth available:", !!window.auth);
+
+            // Check if Firebase is initialized - WITH BETTER DEBUGGING
+            if (!window.firebaseInitialized || !window.auth) {
+                console.error("Firebase not properly initialized!");
+                console.log("Checking Firebase SDK...");
+                console.log("Firebase SDK loaded:", typeof firebase !== 'undefined');
+                console.log("Firebase apps:", firebase ? firebase.apps.length : 'No firebase');
+
+                showMessage('signupMessage',
+                    'Firebase not ready yet. Please wait for "✅ Firebase connected successfully" message at the top, then try again.',
+                    'error'
+                );
+                return;
+            }
+
+            const username = document.getElementById('signupUsername').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const confirmPassword = document.getElementById('signupConfirmPassword').value;
+            const signupBtn = document.getElementById('signupBtn');
+
+            // Validation
+            if (!username || !email || !password || !confirmPassword) {
+                showMessage('signupMessage', 'Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showMessage('signupMessage', 'Please enter a valid email address', 'error');
+                return;
+            }
+
+            if (password.length < 6) {
+                showMessage('signupMessage', 'Password must be at least 6 characters', 'error');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showMessage('signupMessage', 'Passwords do not match', 'error');
+                return;
+            }
+
+            try {
+                // Show loading
+                signupBtn.innerHTML = '<span class="loading"></span> Creating account...';
+                signupBtn.disabled = true;
+
+                console.log("1. Creating user in Firebase Authentication...");
+
+                // 1. Create user in Firebase Authentication
+                const userCredential = await window.auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                console.log("✅ User created in Auth:", user.uid, user.email);
+
+                // 2. Create user document in Firestore (if available)
+                if (window.db) {
+                    try {
+                        console.log("2. Creating user document in Firestore...");
+                        await window.db.collection('users').doc(user.uid).set({
+                            uid: user.uid,
+                            username: username,
+                            email: email,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                            role: 'operator',
+                            status: 'active',
+                            emailVerified: false
+                        });
+                        console.log("✅ User document created in Firestore");
+                    } catch (firestoreError) {
+                        console.error("Firestore error (non-critical):", firestoreError);
+                        // Continue even if Firestore fails - auth is still created
+                    }
+                }
+
+                // 3. Send email verification (optional)
+                try {
+                    await user.sendEmailVerification();
+                    console.log("✅ Verification email sent");
+                } catch (verificationError) {
+                    console.warn("Could not send verification email:", verificationError);
+                    // Non-critical error
+                }
+
+                // 4. Store in localStorage
+                localStorage.setItem('isAuthenticated', 'true');
+                localStorage.setItem('userEmail', user.email);
+                localStorage.setItem('userId', user.uid);
+                localStorage.setItem('username', username);
+
+                // 5. Success message
+                showMessage('signupMessage',
+                    `✅ Account created successfully! Welcome ${username}`,
+                    'success'
+                );
+
+                // 6. Clear form
+                document.getElementById('signupUsername').value = '';
+                document.getElementById('signupEmail').value = '';
+                document.getElementById('signupPassword').value = '';
+                document.getElementById('signupConfirmPassword').value = '';
+
+                // 7. Update user count
+                updateUserCount();
+
+                // 8. Auto redirect to weighbridge system after 2 seconds
+                setTimeout(() => {
+                    console.log("Redirecting to weighbridge system...");
+                    window.location.href = "../weighbridge-system/index.html";
+                }, 2000);
+
+            } catch (error) {
+                console.error("❌ Signup error:", error);
+                console.error("Error code:", error.code);
+                console.error("Error message:", error.message);
+                console.error("Full error:", error);
+
+                // User-friendly error messages
+                let errorMessage = "Signup failed. ";
+
+                if (error.code) {
+                    switch (error.code) {
+                        case 'auth/email-already-in-use':
+                            errorMessage += "Email already registered.";
+                            break;
+                        case 'auth/invalid-email':
+                            errorMessage += "Invalid email address.";
+                            break;
+                        case 'auth/operation-not-allowed':
+                            errorMessage += "Email/password accounts are not enabled in Firebase Console.";
+                            break;
+                        case 'auth/weak-password':
+                            errorMessage += "Password is too weak.";
+                            break;
+                        case 'auth/network-request-failed':
+                            errorMessage += "Network error. Check your internet connection.";
+                            break;
+                        case 'auth/configuration-not-found':
+                            errorMessage += "Firebase configuration error. Please check console for details.";
+                            break;
+                        case 'auth/app-not-authorized':
+                            errorMessage += "Firebase app not authorized. Check Firebase Console settings.";
+                            break;
+                        default:
+                            errorMessage += `Error: ${error.message}`;
+                    }
+                } else {
+                    errorMessage += error.message || "Unknown error occurred.";
+                }
+
+                showMessage('signupMessage', errorMessage, 'error');
+
+            } finally {
+                // Reset button
+                signupBtn.innerHTML = 'Create Account';
+                signupBtn.disabled = false;
+            }
+        }
+
+        // =============================================
+        // HELPER FUNCTIONS
+        // =============================================
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        async function checkUsernameExists(username) {
+            try {
+                if (!window.db) return false;
+
+                const snapshot = await window.db.collection('users')
+                    .where('username', '==', username)
+                    .limit(1)
+                    .get();
+
+                return !snapshot.empty;
+            } catch (error) {
+                console.error("Check username error:", error);
+                return false;
+            }
+        }
+
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `auth-message message-${type}`;
+            element.style.display = 'block';
+
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    element.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        async function updateUserCount() {
+            try {
+                if (!window.db) {
+                    document.getElementById('userCount').textContent = 'Firestore not connected';
+                    return;
+                }
+
+                const snapshot = await window.db.collection('users').get();
+                const count = snapshot.size;
+                document.getElementById('userCount').textContent =
+                    `${count} registered users in system`;
+            } catch (error) {
+                console.error("Update user count error:", error);
+                document.getElementById('userCount').textContent =
+                    'Error loading user count';
+            }
+        }
+
+        // =============================================
+        // DEBUGGING AND TESTING FUNCTIONS
+        // =============================================
+
+        // Test Firebase initialization
+        window.testFirebase = function () {
+            console.log("🧪 Testing Firebase Connection:");
+            console.log("1. Firebase SDK loaded:", typeof firebase !== 'undefined');
+            console.log("2. Firebase apps count:", firebase ? firebase.apps.length : 'N/A');
+            console.log("3. Firebase initialized:", window.firebaseInitialized);
+            console.log("4. Auth object:", window.auth);
+            console.log("5. DB object:", window.db);
+            console.log("6. Config:", firebaseConfig);
+
+            if (window.auth) {
+                console.log("7. Current user:", window.auth.currentUser);
+            }
+
+            alert("Check browser console (F12) for Firebase test results");
+        };
+
+        // Force reinitialize Firebase
+        window.reinitializeFirebase = function () {
+            console.log("🔄 Reinitializing Firebase...");
+            if (firebase.apps.length > 0) {
+                firebase.app().delete();
+            }
+            initializeFirebase();
+        };
+
+        // =============================================
+        // SIMPLE INTEGRATION FUNCTIONS
+        // =============================================
+
+        // Check authentication status and redirect if already logged in
+        setTimeout(function () {
+            console.log("Checking authentication status...");
+            if (window.auth && window.auth.currentUser) {
+                console.log("User already logged in, will redirect...");
+                setTimeout(function () {
+                    window.location.href = "../weighbridge-system/index.html";
+                }, 1000);
+            }
+        }, 3000);
+
+        // Add a simple debug button to the page
+        setTimeout(function () {
+            const debugDiv = document.createElement('div');
+            debugDiv.style.cssText = `
+                position: fixed;
+                bottom: 10px;
+                left: 10px;
+                background: #6c757d;
+                color: white;
+                padding: 5px 10px;
+                border-radius: 5px;
+                font-size: 10px;
+                z-index: 9999;
+                opacity: 0.7;
+                cursor: pointer;
+            `;
+            debugDiv.innerHTML = '🔧 Debug Firebase';
+            debugDiv.title = 'Click to test Firebase connection';
+            debugDiv.onclick = window.testFirebase;
+
+            document.body.appendChild(debugDiv);
+        }, 2000);
+
+        console.log("✅ Authentication page loaded successfully");
+        console.log("Firebase Config:", firebaseConfig);
+    </script>
+</body>
+
+</html>
