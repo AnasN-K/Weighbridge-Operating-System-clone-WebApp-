@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weighbridge System - Login</title>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f4c75, #3282b8);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .auth-header {
+            background: linear-gradient(to right, #002147, #003366);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 5px solid #FF0000;
+        }
+
+        .auth-header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .auth-header p {
+            color: #bbe1fa;
+            font-size: 14px;
+        }
+
+        .auth-tabs {
+            display: flex;
+            background: #1b262c;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            color: #bbe1fa;
+            background: none;
+            border: none;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .auth-tab:hover {
+            background: #0f4c75;
+        }
+
+        .auth-tab.active {
+            background: #3282b8;
+            color: white;
+        }
+
+        .auth-form {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #3282b8;
+            box-shadow: 0 0 0 3px rgba(50, 130, 184, 0.2);
+        }
+
+        .password-container {
+            position: relative;
+        }
+
+        .password-container input {
+            padding-right: 45px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .btn-auth {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(to right, #3282b8, #0f4c75);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-auth:hover {
+            background: linear-gradient(to right, #2a6fa5, #0d3d5e);
+            transform: translateY(-2px);
+        }
+
+        .btn-auth:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .auth-message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .message-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .auth-footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 13px;
+            border-top: 1px solid #eee;
+        }
+
+        .firebase-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 12px;
+            color: #666;
+            text-align: center;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .password-requirements {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            padding-left: 5px;
+        }
+
+        .password-requirements ul {
+            margin-left: 15px;
+            margin-top: 5px;
+        }
+
+        .user-type {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .user-type-btn {
+            flex: 1;
+            padding: 10px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .user-type-btn:hover {
+            border-color: #3282b8;
+        }
+
+        .user-type-btn.active {
+            background: #3282b8;
+            color: white;
+            border-color: #3282b8;
+        }
+
+        @media (max-width: 480px) {
+            .auth-container {
+                max-width: 100%;
+            }
+
+            .auth-form {
+                padding: 20px;
+            }
+        }
+
+        .forgot-password {
+            text-align: right;
+            margin-bottom: 15px;
+        }
+
+        .forgot-password a {
+            color: #3282b8;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .forgot-password a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-container">
+        <!-- Header -->
+        <div class="auth-header">
+            <h1>WEIGHBRIDGE SYSTEM</h1>
+            <p>TATA Steel - Login Portal</p>
+        </div>
+
+        <!-- Tabs -->
+        <div class="auth-tabs">
+            <button class="auth-tab active" onclick="showLogin()">LOGIN</button>
+            <button class="auth-tab" onclick="showSignup()">SIGN UP</button>
+        </div>
+
+        <!-- Firebase Status -->
+        <div class="firebase-info" id="firebaseStatus">
+            <div class="loading"></div> Connecting to Firebase...
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm" class="auth-form">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="loginEmail" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-container">
+                    <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    <button type="button" class="toggle-password" onclick="togglePassword('loginPassword')">👁️</button>
+                </div>
+                <div class="forgot-password">
+                    <a onclick="showForgotPassword()">Forgot Password?</a>
+                </div>
+            </div>
+
+            <button class="btn-auth" onclick="login()" id="loginBtn">
+                Login to Weighbridge System
+            </button>
+
+            <div class="auth-message" id="loginMessage"></div>
+
+            <!-- TEST CREDENTIALS -->
+            <div
+                style="margin-top: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; font-size: 12px; color: #666; text-align: center;">
+                <strong>For Testing:</strong><br>
+                Email: test@tata.com<br>
+                Password: Test@123
+            </div>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="signupForm" class="auth-form" style="display: none;">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="signupName" placeholder="Enter your full name" required>
+            </div>
+
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="signupEmail" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <label>User Type</label>
+                <div class="user-type">
+                    <div class="user-type-btn active" onclick="selectUserType('operator')">Operator</div>
+                    <div class="user-type-btn" onclick="selectUserType('supervisor')">Supervisor</div>
+                    <div class="user-type-btn" onclick="selectUserType('admin')">Admin</div>
+                </div>
+                <input type="hidden" id="userType" value="operator">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-container">
+                    <input type="password" id="signupPassword" placeholder="Minimum 8 characters" required
+                        oninput="checkPasswordStrength(this.value)">
+                    <button type="button" class="toggle-password"
+                        onclick="togglePassword('signupPassword')">👁️</button>
+                </div>
+                <div class="password-requirements" id="passwordStrength">
+                    <div>Password must contain:</div>
+                    <ul>
+                        <li id="lengthReq">At least 8 characters</li>
+                        <li id="upperReq">One uppercase letter</li>
+                        <li id="lowerReq">One lowercase letter</li>
+                        <li id="numberReq">One number</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <div class="password-container">
+                    <input type="password" id="signupConfirmPassword" placeholder="Re-enter password" required>
+                    <button type="button" class="toggle-password"
+                        onclick="togglePassword('signupConfirmPassword')">👁️</button>
+                </div>
+            </div>
+
+            <button class="btn-auth" onclick="signup()" id="signupBtn">
+                Create Account
+            </button>
+
+            <div class="auth-message" id="signupMessage"></div>
+        </div>
+
+        <!-- Forgot Password Form -->
+        <div id="forgotPasswordForm" class="auth-form" style="display: none;">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="forgotEmail" placeholder="Enter your email" required>
+            </div>
+
+            <button class="btn-auth" onclick="resetPassword()" id="resetBtn">
+                Send Reset Link
+            </button>
+
+            <button class="btn-auth" onclick="showLogin()" style="background: #6c757d; margin-top: 10px;">
+                Back to Login
+            </button>
+
+            <div class="auth-message" id="forgotMessage"></div>
+        </div>
+
+        <!-- Footer -->
+        <div class="auth-footer">
+            <p>Secure authentication powered by Firebase</p>
+            <p id="userCount">Loading user count...</p>
+            <p style="margin-top: 10px; font-size: 11px; color: #999;">
+                All data is securely stored and synced across devices
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // FIREBASE CONFIGURATION
+        // =============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyD65GZ3XTfFGt9WoUxENgfCbDOh8viSL2k",
+            authDomain: "weighbridge-system-webapp.firebaseapp.com",
+            projectId: "weighbridge-system-webapp",
+            storageBucket: "weighbridge-system-webapp.firebasestorage.app",
+            messagingSenderId: "408386577222",
+            appId: "1:408386577222:web:985274ea34177b71b33b47"
+        };
+        // =============================================
+        // GLOBAL VARIABLES
+        // =============================================
+        let auth = null;
+        let db = null;
+        let firebaseInitialized = false;
+        let currentUserType = 'operator';
+
+        // =============================================
+        // INITIALIZATION
+        // =============================================
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log("Login page loaded. Initializing Firebase...");
+            initializeFirebase();
+
+            // Check if user is already logged in
+            checkExistingSession();
+
+            // Set up form event listeners
+            setupFormListeners();
+        });
+
+        // =============================================
+        // FIREBASE INITIALIZATION
+        // =============================================
+        function initializeFirebase() {
+            try {
+                // Check if Firebase SDK is loaded
+                if (typeof firebase === 'undefined') {
+                    showMessage('firebaseStatus', 'Firebase SDK not loaded. Check internet connection.', 'error');
+                    return;
+                }
+
+                // Initialize Firebase
+                if (firebase.apps.length === 0) {
+                    firebase.initializeApp(firebaseConfig);
+                    console.log("✅ Firebase initialized");
+                }
+
+                // Get auth and firestore instances
+                auth = firebase.auth();
+                db = firebase.firestore();
+                firebaseInitialized = true;
+
+                // Set auth persistence for multi-device access
+                auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
+                    .then(() => {
+                        console.log("✅ Auth persistence set to LOCAL");
+                        document.getElementById('firebaseStatus').innerHTML =
+                            '✅ Firebase connected. Data will sync across devices.';
+                        document.getElementById('firebaseStatus').style.color = "#28a745";
+
+                        // Update user count
+                        updateUserCount();
+                    })
+                    .catch(error => {
+                        console.error("Persistence error:", error);
+                        document.getElementById('firebaseStatus').innerHTML =
+                            '⚠️ Firebase connected';
+                        document.getElementById('firebaseStatus').style.color = "#ffc107";
+                    });
+
+                // Listen for auth state changes
+                auth.onAuthStateChanged((user) => {
+                    console.log("Auth state changed - User:", user ? user.email : "No user");
+
+                    if (user) {
+                        console.log("✅ User already signed in:", user.email);
+                        // Update user's last login in Firestore
+                        updateUserLastLogin(user.uid);
+                        // Store session and redirect
+                        storeUserSession(user);
+                        // Redirect to main app
+                        redirectToMainApp();
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization error:", error);
+                showMessage('firebaseStatus', `Firebase error: ${error.message}`, 'error');
+            }
+        }
+
+        // =============================================
+        // SESSION MANAGEMENT
+        // =============================================
+        function checkExistingSession() {
+            const userEmail = localStorage.getItem('weighbridge_userEmail');
+            const authToken = localStorage.getItem('weighbridge_authToken');
+
+            if (userEmail && authToken === 'authenticated') {
+                console.log("Found existing session for:", userEmail);
+                document.getElementById('loginEmail').value = userEmail;
+
+                // Auto-focus password field
+                setTimeout(() => {
+                    document.getElementById('loginPassword').focus();
+                }, 500);
+            }
+        }
+
+        function storeUserSession(user) {
+            localStorage.setItem('weighbridge_userId', user.uid);
+            localStorage.setItem('weighbridge_userEmail', user.email);
+            localStorage.setItem('weighbridge_authToken', 'authenticated');
+            localStorage.setItem('weighbridge_lastLogin', new Date().toISOString());
+
+            // Store in sessionStorage for current session
+            sessionStorage.setItem('currentUser', JSON.stringify({
+                uid: user.uid,
+                email: user.email,
+                timestamp: new Date().getTime()
+            }));
+
+            console.log("Session stored for:", user.email);
+        }
+
+        // =============================================
+        // FORM FUNCTIONS
+        // =============================================
+        function showLogin() {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('signupForm').style.display = 'none';
+            document.getElementById('forgotPasswordForm').style.display = 'none';
+
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.auth-tab')[0].classList.add('active');
+
+            clearMessages();
+        }
+
+        function showSignup() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'block';
+            document.getElementById('forgotPasswordForm').style.display = 'none';
+
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.auth-tab')[1].classList.add('active');
+
+            clearMessages();
+            resetPasswordValidation();
+        }
+
+        function showForgotPassword() {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'none';
+            document.getElementById('forgotPasswordForm').style.display = 'block';
+
+            document.querySelectorAll('.auth-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            clearMessages();
+        }
+
+        function selectUserType(type) {
+            currentUserType = type;
+            document.getElementById('userType').value = type;
+
+            document.querySelectorAll('.user-type-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            const button = event.target;
+
+            if (field.type === 'password') {
+                field.type = 'text';
+                button.textContent = '👁️‍🗨️';
+            } else {
+                field.type = 'password';
+                button.textContent = '👁️';
+            }
+        }
+
+        function checkPasswordStrength(password) {
+            const requirements = {
+                lengthReq: password.length >= 8,
+                upperReq: /[A-Z]/.test(password),
+                lowerReq: /[a-z]/.test(password),
+                numberReq: /\d/.test(password)
+            };
+
+            Object.keys(requirements).forEach(req => {
+                const element = document.getElementById(req);
+                if (requirements[req]) {
+                    element.style.color = '#28a745';
+                    element.style.textDecoration = 'line-through';
+                } else {
+                    element.style.color = '#dc3545';
+                    element.style.textDecoration = 'none';
+                }
+            });
+        }
+
+        function resetPasswordValidation() {
+            const requirements = ['lengthReq', 'upperReq', 'lowerReq', 'numberReq'];
+            requirements.forEach(req => {
+                const element = document.getElementById(req);
+                element.style.color = '#666';
+                element.style.textDecoration = 'none';
+            });
+        }
+
+        // =============================================
+        // LOGIN FUNCTION
+        // =============================================
+        async function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            // Validation
+            if (!email || !password) {
+                showMessage('loginMessage', 'Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showMessage('loginMessage', 'Please enter a valid email address', 'error');
+                return;
+            }
+
+            try {
+                // Show loading
+                loginBtn.innerHTML = '<span class="loading"></span> Logging in...';
+                loginBtn.disabled = true;
+
+                console.log("Attempting Firebase login for:", email);
+
+                // Test credentials for quick testing
+                if (email === 'test@tata.com' && password === 'Test@123') {
+                    console.log("Using test credentials...");
+                    // Create mock user for testing
+                    const mockUser = {
+                        uid: 'test-user-' + Date.now(),
+                        email: email,
+                        displayName: 'Test User'
+                    };
+                    storeUserSession(mockUser);
+                    showMessage('loginMessage', '✅ Test login successful! Redirecting...', 'success');
+                    setTimeout(() => {
+                        redirectToMainApp();
+                    }, 1000);
+                    return;
+                }
+
+                // Firebase authentication
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                console.log("✅ Firebase login successful:", user.email);
+
+                // Update user's last login in Firestore
+                await updateUserLastLogin(user.uid);
+
+                // Create or update user document in Firestore
+                await createOrUpdateUserDocument(user);
+
+                // Store session data
+                storeUserSession(user);
+
+                // Show success message
+                showMessage('loginMessage', `✅ Login successful! Welcome ${email}`, 'success');
+
+                // Redirect to main app
+                setTimeout(() => {
+                    redirectToMainApp();
+                }, 1000);
+
+            } catch (error) {
+                console.error("Login error:", error);
+
+                let errorMessage = "Login failed. ";
+                switch (error.code) {
+                    case 'auth/invalid-email':
+                        errorMessage = "Invalid email address format";
+                        break;
+                    case 'auth/user-disabled':
+                        errorMessage = "This account has been disabled";
+                        break;
+                    case 'auth/user-not-found':
+                        errorMessage = "No account found with this email";
+                        break;
+                    case 'auth/wrong-password':
+                        errorMessage = "Incorrect password";
+                        break;
+                    case 'auth/too-many-requests':
+                        errorMessage = "Too many failed attempts. Try again later";
+                        break;
+                    case 'auth/network-request-failed':
+                        errorMessage = "Network error. Check your internet connection";
+                        break;
+                    default:
+                        errorMessage = error.message;
+                }
+
+                showMessage('loginMessage', errorMessage, 'error');
+
+                // Reset button
+                loginBtn.innerHTML = 'Login to Weighbridge System';
+                loginBtn.disabled = false;
+            }
+        }
+
+        // =============================================
+        // SIGNUP FUNCTION
+        // =============================================
+        async function signup() {
+            const name = document.getElementById('signupName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            const confirmPassword = document.getElementById('signupConfirmPassword').value;
+            const signupBtn = document.getElementById('signupBtn');
+
+            // Validation
+            if (!name || !email || !password || !confirmPassword) {
+                showMessage('signupMessage', 'Please fill in all fields', 'error');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showMessage('signupMessage', 'Please enter a valid email address', 'error');
+                return;
+            }
+
+            if (password.length < 8) {
+                showMessage('signupMessage', 'Password must be at least 8 characters', 'error');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                showMessage('signupMessage', 'Passwords do not match', 'error');
+                return;
+            }
+
+            if (!isStrongPassword(password)) {
+                showMessage('signupMessage', 'Password does not meet requirements', 'error');
+                return;
+            }
+
+            try {
+                // Show loading
+                signupBtn.innerHTML = '<span class="loading"></span> Creating account...';
+                signupBtn.disabled = true;
+
+                console.log("Creating account for:", email);
+
+                // Check if email already exists
+                if (db) {
+                    const emailCheck = await db.collection('users').where('email', '==', email).limit(1).get();
+                    if (!emailCheck.empty) {
+                        throw new Error('Email already registered');
+                    }
+                }
+
+                // Create user in Firebase Authentication
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+
+                console.log("✅ User created in Firebase Auth:", user.uid);
+
+                // Create user document in Firestore
+                await createUserDocument(user, name);
+
+                // Send email verification
+                try {
+                    await user.sendEmailVerification();
+                    console.log("✅ Verification email sent");
+                } catch (verificationError) {
+                    console.warn("Could not send verification email:", verificationError);
+                }
+
+                // Store session data
+                storeUserSession(user);
+
+                // Show success message
+                showMessage('signupMessage',
+                    `✅ Account created successfully! Welcome ${name}.`,
+                    'success');
+
+                // Clear form
+                clearSignupForm();
+
+                // Update user count
+                updateUserCount();
+
+                // Redirect to main app
+                setTimeout(() => {
+                    redirectToMainApp();
+                }, 1500);
+
+            } catch (error) {
+                console.error("Signup error:", error);
+
+                let errorMessage = "Signup failed: ";
+                if (error.code === 'auth/email-already-in-use' || error.message === 'Email already registered') {
+                    errorMessage = "Email already registered";
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = "Invalid email address";
+                } else if (error.code === 'auth/weak-password') {
+                    errorMessage = "Password is too weak. Use at least 8 characters";
+                } else if (error.code === 'auth/network-request-failed') {
+                    errorMessage = "Network error. Check your internet connection";
+                } else {
+                    errorMessage = error.message;
+                }
+
+                showMessage('signupMessage', errorMessage, 'error');
+
+                // Reset button
+                signupBtn.innerHTML = 'Create Account';
+                signupBtn.disabled = false;
+            }
+        }
+
+        // =============================================
+        // PASSWORD RESET FUNCTION
+        // =============================================
+        async function resetPassword() {
+            const email = document.getElementById('forgotEmail').value.trim();
+            const resetBtn = document.getElementById('resetBtn');
+
+            if (!email) {
+                showMessage('forgotMessage', 'Please enter your email address', 'error');
+                return;
+            }
+
+            if (!validateEmail(email)) {
+                showMessage('forgotMessage', 'Please enter a valid email address', 'error');
+                return;
+            }
+
+            try {
+                resetBtn.innerHTML = '<span class="loading"></span> Sending...';
+                resetBtn.disabled = true;
+
+                await auth.sendPasswordResetEmail(email);
+
+                showMessage('forgotMessage',
+                    '✅ Password reset link sent to your email. Please check your inbox.',
+                    'success');
+
+                // Clear email field
+                document.getElementById('forgotEmail').value = '';
+
+                // Return to login after 5 seconds
+                setTimeout(() => {
+                    showLogin();
+                }, 5000);
+
+            } catch (error) {
+                console.error("Password reset error:", error);
+
+                let errorMessage = "Failed to send reset email: ";
+                if (error.code === 'auth/user-not-found') {
+                    errorMessage = "No account found with this email";
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMessage = "Invalid email address";
+                } else if (error.code === 'auth/too-many-requests') {
+                    errorMessage = "Too many attempts. Try again later";
+                } else {
+                    errorMessage = error.message;
+                }
+
+                showMessage('forgotMessage', errorMessage, 'error');
+            } finally {
+                resetBtn.innerHTML = 'Send Reset Link';
+                resetBtn.disabled = false;
+            }
+        }
+
+        // =============================================
+        // FIRESTORE FUNCTIONS
+        // =============================================
+        async function createUserDocument(user, name) {
+            if (!db) return;
+
+            try {
+                const userData = {
+                    uid: user.uid,
+                    name: name,
+                    email: user.email,
+                    userType: currentUserType,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                    emailVerified: user.emailVerified,
+                    isActive: true,
+                    status: 'active',
+                    permissions: getDefaultPermissions(currentUserType),
+                    deviceCount: 1
+                };
+
+                await db.collection('users').doc(user.uid).set(userData);
+                console.log("✅ User document created in Firestore");
+            } catch (error) {
+                console.error("Error creating user document:", error);
+            }
+        }
+
+        async function createOrUpdateUserDocument(user, name = null) {
+            if (!db) return;
+
+            try {
+                const userRef = db.collection('users').doc(user.uid);
+                const userDoc = await userRef.get();
+
+                const userData = {
+                    uid: user.uid,
+                    email: user.email,
+                    emailVerified: user.emailVerified,
+                    lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    isActive: true
+                };
+
+                if (name) {
+                    userData.name = name;
+                }
+
+                if (!userDoc.exists) {
+                    // New user - set all data
+                    userData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                    userData.userType = 'operator';
+                    userData.status = 'active';
+                    userData.permissions = ['create_transaction', 'view_transactions', 'edit_own'];
+                    userData.deviceCount = 1;
+
+                    await userRef.set(userData);
+                    console.log("✅ New user document created in Firestore");
+                } else {
+                    // Existing user - update
+                    await userRef.update(userData);
+                    console.log("✅ User document updated in Firestore");
+                }
+            } catch (error) {
+                console.error("Error updating user document:", error);
+            }
+        }
+
+        async function updateUserLastLogin(uid) {
+            if (!db) return;
+
+            try {
+                await db.collection('users').doc(uid).update({
+                    lastLogin: firebase.firestore.FieldValue.serverTimestamp(),
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                console.log("✅ User last login updated");
+            } catch (error) {
+                console.error("Error updating last login:", error);
+            }
+        }
+
+        function getDefaultPermissions(userType) {
+            const permissions = {
+                operator: ['create_transaction', 'view_transactions', 'edit_own'],
+                supervisor: ['create_transaction', 'view_all', 'edit_all', 'generate_reports'],
+                admin: ['create_transaction', 'view_all', 'edit_all', 'delete', 'manage_users', 'generate_reports']
+            };
+            return permissions[userType] || permissions.operator;
+        }
+
+        // =============================================
+        // REDIRECT TO MAIN WEIGHBRIDGE PAGE
+        // =============================================
+        function redirectToMainApp() {
+            console.log("Redirecting to weighbridge-main.html...");
+
+            // Store login timestamp
+            localStorage.setItem('weighbridge_loginTime', new Date().toISOString());
+
+            // Determine the correct path based on current location
+            let redirectPath = 'weighbridge-main.html';
+
+            // Check if we need to go up one level
+            if (window.location.pathname.includes('/auth/') ||
+                window.location.pathname.includes('/login/')) {
+                redirectPath = '../weighbridge-main.html';
+            }
+
+            console.log("Using redirect path:", redirectPath);
+
+            // Redirect to the main weighbridge page
+            window.location.href = redirectPath;
+        }
+
+        // =============================================
+        // HELPER FUNCTIONS
+        // =============================================
+        function validateEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        function isStrongPassword(password) {
+            return password.length >= 8 &&
+                /[A-Z]/.test(password) &&
+                /[a-z]/.test(password) &&
+                /\d/.test(password);
+        }
+
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = `auth-message message-${type}`;
+            element.style.display = 'block';
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    element.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        function clearMessages() {
+            document.getElementById('loginMessage').style.display = 'none';
+            document.getElementById('signupMessage').style.display = 'none';
+            document.getElementById('forgotMessage').style.display = 'none';
+        }
+
+        function clearSignupForm() {
+            document.getElementById('signupName').value = '';
+            document.getElementById('signupEmail').value = '';
+            document.getElementById('signupPassword').value = '';
+            document.getElementById('signupConfirmPassword').value = '';
+            resetPasswordValidation();
+        }
+
+        async function updateUserCount() {
+            try {
+                if (!db) {
+                    document.getElementById('userCount').textContent = 'Connecting to database...';
+                    return;
+                }
+
+                const snapshot = await db.collection('users').get();
+                const count = snapshot.size;
+                document.getElementById('userCount').textContent =
+                    `${count} registered users in system`;
+            } catch (error) {
+                console.error("Update user count error:", error);
+                document.getElementById('userCount').textContent =
+                    'User count unavailable';
+            }
+        }
+
+        function setupFormListeners() {
+            // Enter key to submit forms
+            document.getElementById('loginPassword').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') login();
+            });
+
+            document.getElementById('signupConfirmPassword').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') signup();
+            });
+
+            document.getElementById('forgotEmail').addEventListener('keypress', function (e) {
+                if (e.key === 'Enter') resetPassword();
+            });
+
+            // Auto-focus email field
+            document.getElementById('loginEmail').focus();
+        }
+
+        // =============================================
+        // LOGOUT FUNCTION (for main page to call)
+        // =============================================
+        window.logoutUser = async function () {
+            try {
+                if (auth) {
+                    await auth.signOut();
+                }
+
+                // Clear all session data
+                localStorage.removeItem('weighbridge_userId');
+                localStorage.removeItem('weighbridge_userEmail');
+                localStorage.removeItem('weighbridge_authToken');
+                localStorage.removeItem('weighbridge_lastLogin');
+                sessionStorage.removeItem('currentUser');
+
+                console.log("✅ User logged out");
+
+                // Redirect back to login page
+                window.location.href = 'login index.html';
+
+            } catch (error) {
+                console.error("Logout error:", error);
+            }
+        };
+
+        // =============================================
+        // SESSION CHECK FUNCTION (for main page to call)
+        // =============================================
+        window.checkUserSession = function () {
+            const authToken = localStorage.getItem('weighbridge_authToken');
+            const userId = localStorage.getItem('weighbridge_userId');
+            const userEmail = localStorage.getItem('weighbridge_userEmail');
+
+            if (!authToken || authToken !== 'authenticated' || !userId || !userEmail) {
+                console.log("No valid session found, redirecting to login");
+                return false;
+            }
+
+            // Check if session is expired (24 hours)
+            const lastLogin = localStorage.getItem('weighbridge_lastLogin');
+            if (lastLogin) {
+                const loginTime = new Date(lastLogin);
+                const currentTime = new Date();
+                const hoursDiff = (currentTime - loginTime) / (1000 * 60 * 60);
+
+                if (hoursDiff > 24) {
+                    console.log("Session expired (24 hours), logging out");
+                    logoutUser();
+                    return false;
+                }
+            }
+
+            return {
+                uid: userId,
+                email: userEmail,
+                token: authToken
+            };
+        };
+
+        console.log("✅ Login page loaded successfully");
+        console.log("Will redirect to: weighbridge-main.html after authentication");
+    </script>
+</body>
+
+</html>
